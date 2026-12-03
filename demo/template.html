@@ -1,0 +1,306 @@
+<title>Partner Anticipation Replay</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: replay console. Kitchen frame + transport on the left, the two chefs' forecasts on the right; stacks on phones. */
+:root {
+  --bg: #f5f6f4;
+  --panel: #ffffff;
+  --ink: #15181a;
+  --ink-2: #565b5e;
+  --ink-3: #8b9093;
+  --line: #e2e4e1;
+  --track: #eceeeb;
+  --vision: #2a78d6;
+  --rule: #eb6834;
+  --truth: #15181a;
+  --truth-bg: #fff4d6;
+  --onion: #e9dfae;
+  --onion-edge: #a8995a;
+  --tomato: #e0453a;
+  --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-body: Inter, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121416; --panel: #1b1e21; --ink: #eef0ee; --ink-2: #b4b9bb; --ink-3: #7d8386; --line: #2c3034;
+    --track: #262a2e; --vision: #3987e5; --rule: #d95926; --truth: #eef0ee; --truth-bg: #3a3320;
+    --onion: #d9cf9c; --onion-edge: #8c7f45; --tomato: #e66767; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121416; --panel: #1b1e21; --ink: #eef0ee; --ink-2: #b4b9bb; --ink-3: #7d8386; --line: #2c3034;
+  --track: #262a2e; --vision: #3987e5; --rule: #d95926; --truth: #eef0ee; --truth-bg: #3a3320;
+  --onion: #d9cf9c; --onion-edge: #8c7f45; --tomato: #e66767; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 32px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: 24px; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--ink-2); margin: 4px 0 0; max-width: 68ch; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+.key { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 14px; height: 6px; border-radius: 3px; display: inline-block; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tab {
+  font: 500 13px var(--font-body); color: var(--ink-2); background: transparent; border: 1px solid var(--line);
+  border-radius: 999px; padding: 5px 12px; cursor: pointer; display: inline-flex; gap: 6px; align-items: baseline;
+}
+.tab small { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.toolbar { display: flex; flex-direction: column; gap: 10px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 2px; gap: 2px; align-self: flex-start; flex-wrap: wrap; }
+.seg button { font: 500 13px var(--font-body); color: var(--ink-2); background: transparent; border: 0; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+.seg button[aria-checked="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.tab[aria-selected="true"] small { color: var(--bg); opacity: .75; }
+.tab:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--vision); outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.frame { width: 100%; aspect-ratio: 195 / 75; image-rendering: pixelated; display: block; border-radius: 6px; background: #9b6500; max-width: 100%; }
+.transport { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn {
+  font: 500 13px var(--font-body); background: var(--ink); color: var(--bg); border: 0; border-radius: 6px;
+  padding: 6px 12px; cursor: pointer; min-width: 64px;
+}
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); min-width: 0; }
+select { font: 13px var(--font-body); background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 6px; }
+.clock { font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); margin-left: auto; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--ink); margin: 0; }
+.strips { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; align-items: center; font-size: 11px; color: var(--ink-3); }
+.strip { position: relative; height: 8px; border-radius: 2px; background: var(--track); overflow: hidden; }
+.strip canvas { width: 100%; height: 100%; display: block; }
+.playhead { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+.recipes { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); font-weight: 600; }
+.recipe { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; color: var(--ink-2); }
+.recipe.bonus { border-color: var(--rule); }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot.o { background: var(--onion); box-shadow: inset 0 0 0 1px var(--onion-edge); }
+.dot.t { background: var(--tomato); }
+.chef-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.chef-name { font-family: var(--font-display); font-weight: 600; font-size: 16px; display: inline-flex; align-items: center; gap: 8px; }
+.hat { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+.truth { font-size: 12px; color: var(--ink-2); }
+.truth b { color: var(--ink); font-weight: 600; }
+.rows { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr) 3.2em; gap: 3px 8px; align-items: center; }
+.row-label { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 2px 4px; border-radius: 4px; }
+.row-label.is-true { background: var(--truth-bg); color: var(--ink); font-weight: 600; }
+.bars { display: flex; flex-direction: column; gap: 2px; }
+.bar { height: 6px; border-radius: 0 3px 3px 0; background: var(--track); position: relative; overflow: hidden; }
+.bar i { position: absolute; inset: 0 auto 0 0; border-radius: 0 3px 3px 0; transition: width .18s ease-out; }
+.bar.v i { background: var(--vision); }
+.bar.r i { background: var(--rule); }
+.vals { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); text-align: right; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.vals .top { color: var(--ink); font-weight: 500; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stat { display: flex; flex-direction: column; gap: 2px; }
+.stat strong { font-family: var(--font-display); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.note { color: var(--ink-3); font-size: 12px; max-width: 80ch; }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Partner anticipation replay</h1>
+      <p class="sub">Real human–human Overcooked games from pairs the models never trained on. At every frame both models forecast each chef's next subgoal from the last 8 frames (about 2.4&nbsp;s); the rule-conditioned model also reads the kitchen's recipe list. Switch between models that never saw this kitchen and models that trained on other people playing it.</p>
+    </div>
+    <div class="legend" aria-label="Legend">
+      <span class="key"><span class="swatch" style="background:var(--vision)"></span>Vision-only</span>
+      <span class="key"><span class="swatch" style="background:var(--rule)"></span>Rule-conditioned</span>
+      <span class="key"><span class="swatch" style="background:var(--truth-bg);box-shadow:inset 0 0 0 1px var(--line)"></span>True next subgoal</span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Kitchen"></nav>
+    <div class="seg" role="radiogroup" aria-label="Models">
+      <button id="mode-unseen" role="radio" aria-checked="true">Kitchen held out of training</button>
+      <button id="mode-seen" role="radio" aria-checked="false">Kitchen seen in training</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card" aria-label="Replay">
+      <img class="frame" id="frame" alt="Rendered kitchen frame">
+      <div class="transport">
+        <button class="btn" id="play">Play</button>
+        <button class="btn ghost" id="back" aria-label="Previous frame">◀</button>
+        <button class="btn ghost" id="fwd" aria-label="Next frame">▶</button>
+        <label class="label" for="speed">Speed</label>
+        <select id="speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
+        <span class="clock" id="clock"></span>
+      </div>
+      <input type="range" id="scrub" min="0" value="0" aria-label="Frame">
+      <div class="strips" aria-label="Where each model's top guess was right">
+        <span>Vision right</span><div class="strip"><canvas id="sv" width="600" height="8"></canvas><span class="playhead" id="ph1"></span></div>
+        <span>Rule right</span><div class="strip"><canvas id="sr" width="600" height="8"></canvas><span class="playhead" id="ph2"></span></div>
+      </div>
+      <div class="recipes" id="recipes"></div>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <section class="card" aria-label="Forecasts" id="chefs"></section>
+  </div>
+
+  <p class="note">Truth is shown only to judge the forecasts: it is the subgoal the chef actually completed next, taken from the recorded game. The models see past frames and the recipe list only, never the simulator state or the future. Frames are rendered with Overcooked-AI's built-in visualiser from the 2020 human–human dataset (Carroll et al.); one frame every 2 game steps.</p>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const SUBGOALS = ["fetch onion", "fetch tomato", "fetch dish", "add to pot", "start cooking", "pick up soup", "serve", "place on counter"];
+const CHEFS = [{ name: "Blue chef", hat: "#3a64c8" }, { name: "Green chef", hat: "#2e9b4c" }];
+const STEPS_PER_SEC = 6.6;
+let game = 0, t = 0, timer = null, mode = "unseen";
+const $ = (id) => document.getElementById(id);
+
+function recipeChip(r, bonus) {
+  const s = document.createElement("span");
+  s.className = "recipe" + (bonus ? " bonus" : "");
+  for (let i = 0; i < r[0]; i++) s.insertAdjacentHTML("beforeend", '<span class="dot o" title="onion"></span>');
+  for (let i = 0; i < r[1]; i++) s.insertAdjacentHTML("beforeend", '<span class="dot t" title="tomato"></span>');
+  if (bonus) s.insertAdjacentHTML("beforeend", "&nbsp;bonus");
+  return s;
+}
+
+function buildTabs() {
+  const tabs = $("tabs");
+  DATA.games.forEach((g, i) => {
+    const b = document.createElement("button");
+    b.className = "tab"; b.role = "tab"; b.id = "tab-" + i;
+    b.innerHTML = g.short;
+    b.onclick = () => selectGame(i);
+    tabs.appendChild(b);
+  });
+}
+
+function buildChefs() {
+  const root = $("chefs");
+  root.innerHTML = "";
+  CHEFS.forEach((c, p) => {
+    const box = document.createElement("div");
+    box.style.display = "flex"; box.style.flexDirection = "column"; box.style.gap = "8px";
+    box.innerHTML = `<div class="chef-head"><span class="chef-name"><span class="hat" style="background:${c.hat}"></span>${c.name}</span><span class="truth" id="truth${p}"></span></div>
+      <div class="rows" id="rows${p}"></div>`;
+    root.appendChild(box);
+    const rows = box.querySelector(".rows");
+    SUBGOALS.forEach((s, k) => {
+      rows.insertAdjacentHTML("beforeend", `<span class="row-label" id="l${p}_${k}">${s}</span>
+        <span class="bars"><span class="bar v"><i id="v${p}_${k}"></i></span><span class="bar r"><i id="r${p}_${k}"></i></span></span>
+        <span class="vals"><span id="vv${p}_${k}"></span><br><span id="rv${p}_${k}"></span></span>`);
+    });
+    if (p === 0) root.insertAdjacentHTML("beforeend", '<hr style="border:0;border-top:1px solid var(--line);margin:4px 0">');
+  });
+}
+
+function drawStrips(g) {
+  for (const [id, model] of [["sv", "vision"], ["sr", "rule"]]) {
+    const cv = $(id), ctx = cv.getContext("2d"), n = g.label.length;
+    const color = getComputedStyle(document.documentElement).getPropertyValue(model === "vision" ? "--vision" : "--rule").trim();
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    for (let i = 0; i < n; i++) {
+      let right = 0, total = 0;
+      for (let p = 0; p < 2; p++) {
+        const y = g.label[i][p]; if (y < 0) continue;
+        total++; const pr = g.pred[mode][model][i][p]; if (pr.indexOf(Math.max(...pr)) === y) right++;
+      }
+      if (!total) continue;
+      ctx.globalAlpha = right / total * 0.9 + 0.1 * (right > 0);
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.floor(i / n * cv.width), 0, Math.ceil(cv.width / n), cv.height);
+    }
+  }
+}
+
+function setMode(m) {
+  mode = m;
+  $("mode-unseen").setAttribute("aria-checked", String(m === "unseen"));
+  $("mode-seen").setAttribute("aria-checked", String(m === "seen"));
+  refresh();
+}
+
+function selectGame(i) {
+  game = i; t = 0;
+  refresh();
+}
+
+function refresh() {
+  const i = game;
+  const g = DATA.games[i];
+  document.querySelectorAll(".tab").forEach((b, j) => b.setAttribute("aria-selected", String(j === i)));
+  $("scrub").max = g.frames.length - 1;
+  const rec = $("recipes");
+  rec.innerHTML = '<span class="label">Recipes this kitchen accepts</span>';
+  g.rules.orders.forEach((r) => rec.appendChild(recipeChip(r, g.rules.bonus.some((b) => b[0] === r[0] && b[1] === r[1]))));
+  const st = $("stats");
+  st.innerHTML = "";
+  for (const [model, label] of [["vision", "Vision-only accuracy"], ["rule", "Rule-conditioned accuracy"]]) {
+    let right = 0, total = 0;
+    g.label.forEach((ls, f) => ls.forEach((y, p) => { if (y < 0) return; total++; const pr = g.pred[mode][model][f][p]; if (pr.indexOf(Math.max(...pr)) === y) right++; }));
+    st.insertAdjacentHTML("beforeend", `<div class="stat"><span class="label">${label}</span><strong style="color:var(--${model})">${(100 * right / total).toFixed(1)}%</strong><span class="note">${total} forecasts · fold ${g.folds[mode]} models</span></div>`);
+  }
+  drawStrips(g);
+  render();
+}
+
+function render() {
+  const g = DATA.games[game];
+  $("frame").src = g.frames[t];
+  $("scrub").value = t;
+  const sec = g.steps[t] / STEPS_PER_SEC;
+  $("clock").textContent = `step ${g.steps[t]} · ${sec.toFixed(1)} s`;
+  const x = (t + 0.5) / g.frames.length * 100 + "%";
+  $("ph1").style.left = x; $("ph2").style.left = x;
+  for (let p = 0; p < 2; p++) {
+    const y = g.label[t][p], lead = g.lead[t][p];
+    const pv = g.pred[mode].vision[t][p], pr = g.pred[mode].rule[t][p];
+    const tv = pv.indexOf(Math.max(...pv)), tr = pr.indexOf(Math.max(...pr));
+    $("truth" + p).innerHTML = y < 0 ? "no further subgoal recorded" :
+      `next: <b>${SUBGOALS[y]}</b> in ${lead === 0 ? "this step" : (lead / STEPS_PER_SEC).toFixed(1) + " s"}`;
+    for (let k = 0; k < 8; k++) {
+      $(`l${p}_${k}`).classList.toggle("is-true", k === y);
+      $(`v${p}_${k}`).style.width = (pv[k] * 100) + "%";
+      $(`r${p}_${k}`).style.width = (pr[k] * 100) + "%";
+      const vv = $(`vv${p}_${k}`), rv = $(`rv${p}_${k}`);
+      vv.textContent = Math.round(pv[k] * 100) + "%"; rv.textContent = Math.round(pr[k] * 100) + "%";
+      vv.className = k === tv ? "top" : ""; rv.className = k === tr ? "top" : "";
+    }
+  }
+}
+
+function play() {
+  if (timer) { clearInterval(timer); timer = null; $("play").textContent = "Play"; return; }
+  $("play").textContent = "Pause";
+  const fps = 3.3 * Number($("speed").value);
+  timer = setInterval(() => {
+    const g = DATA.games[game];
+    if (t >= g.frames.length - 1) { play(); return; }
+    t++; render();
+  }, 1000 / fps);
+}
+
+$("play").onclick = play;
+$("mode-unseen").onclick = () => setMode("unseen");
+$("mode-seen").onclick = () => setMode("seen");
+$("back").onclick = () => { t = Math.max(0, t - 1); render(); };
+$("fwd").onclick = () => { t = Math.min(DATA.games[game].frames.length - 1, t + 1); render(); };
+$("scrub").oninput = (e) => { t = Number(e.target.value); render(); };
+$("speed").onchange = () => { if (timer) { play(); play(); } };
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+  if (e.key === " ") { e.preventDefault(); play(); }
+  if (e.key === "ArrowRight") $("fwd").click();
+  if (e.key === "ArrowLeft") $("back").click();
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => drawStrips(DATA.games[game]));
+
+buildTabs(); buildChefs(); selectGame(0);
+</script>

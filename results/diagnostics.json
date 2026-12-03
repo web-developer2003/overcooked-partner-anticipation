@@ -1,0 +1,34 @@
+{
+ "fold0": {
+  "kitchen_probe_acc": 0.9675,
+  "kitchen_probe_chance": 0.25,
+  "rule_tv_seen": 0.005357874091714621,
+  "rule_tv_unseen": 0.012122946791350842,
+  "film_common_norm": 10.45285556346644,
+  "film_between_set_std": 0.7601583003997803
+ },
+ "fold1": {
+  "kitchen_probe_acc": 0.928,
+  "kitchen_probe_chance": 0.28,
+  "rule_tv_seen": 0.00783674605190754,
+  "rule_tv_unseen": 0.00934291910380125,
+  "film_common_norm": 9.575655760804045,
+  "film_between_set_std": 0.6203990578651428
+ },
+ "fold2": {
+  "kitchen_probe_acc": 0.9682274247491639,
+  "kitchen_probe_chance": 0.29264214046822745,
+  "rule_tv_seen": 0.007609113119542599,
+  "rule_tv_unseen": 0.012759719043970108,
+  "film_common_norm": 11.081806317872648,
+  "film_between_set_std": 1.1141352653503418
+ },
+ "fold3": {
+  "kitchen_probe_acc": 0.9782608695652174,
+  "kitchen_probe_chance": 0.17391304347826086,
+  "rule_tv_seen": 0.007751794997602701,
+  "rule_tv_unseen": 0.002883867360651493,
+  "film_common_norm": 11.284180869875964,
+  "film_between_set_std": 0.8267619013786316
+ }
+}

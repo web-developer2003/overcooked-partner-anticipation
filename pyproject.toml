@@ -1,0 +1,9 @@
+[project]
+name = "partner-anticipation"
+version = "0.1.0"
+description = "Rule-conditioned partner anticipation in Overcooked-AI (CV course project)"
+requires-python = ">=3.10,<3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
