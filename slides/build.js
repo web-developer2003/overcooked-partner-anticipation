@@ -130,7 +130,7 @@ async function main() {
   s.addText("Predicting a human teammate’s next subgoal from visual history in Overcooked-AI", { placeholder: "body" });
   text(s, [
     { text: "Jamshid Vakhobov  ·  ID 230165  ·  group CS-1", options: { breakLine: true } },
-    { text: "Lecturer: Ibragim Atadjanov  ·  November 2026" },
+    { text: "Lecturer: Ibragim Atadjanov  ·  December 2026" },
   ], { x: 0.7, y: 5.75, w: 6.3, h: 0.8, fontSize: 14, color: C.accent5, paraSpaceAfter: 4 });
   card(s, 7.45, 1.55, 5.4, 3.33, "kitchen frame", "2A3346");
   s.addImage({ path: A("kitchen_big.png"), x: 7.6, y: 1.7, w: 5.1, h: 5.1 / 1.8, altText: "Overcooked kitchen counter_circuit with two chefs" });
@@ -165,12 +165,12 @@ async function main() {
   text(s, "Output: next subgoal", { x: 10.1, y: 1.45, w: 2.65, h: 0.35, fontSize: 15, bold: true });
   D.subgoals.forEach((g, i) => {
     const y = 1.95 + i * 0.56;
-    const hot = g === "fetch dish";
+    const hot = g === "add to pot";
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 10.1, y, w: 2.63, h: 0.44, rectRadius: 0.06, fill: { color: hot ? C.accent1 : C.background2 }, line: { color: hot ? C.accent1 : C.background2 }, objectName: "subgoal chip" });
     text(s, g, { x: 10.25, y, w: 2.4, h: 0.44, fontSize: 14, valign: "middle", bold: hot, color: hot ? C.background1 : C.text1 });
   });
   text(s, "A probability for each of the 8 subgoals, for both chefs, at every frame", { x: 10.1, y: 6.45, w: 2.65, h: 0.5, fontSize: 11, color: MUTED });
-  s.addNotes("The model sees exactly what a camera above the kitchen would see: the last 8 rendered frames, one every second game step, so about 2.4 seconds of history. The rule-conditioned version also gets the kitchen's recipe list, which is known before the game starts. It outputs, for each chef, a probability over 8 subgoals such as fetch onion, add to pot or serve. It never sees the simulator state or the future.");
+  s.addNotes("The model sees exactly what a camera above the kitchen would see: the last 8 rendered frames, one every second game step, so about 2.4 seconds of history. The rule-conditioned version also gets the kitchen's recipe list, which is known before the game starts. It outputs, for each chef, a probability over 8 subgoals such as fetch onion, add to pot or serve. It never sees the simulator state or the future. In the frames shown, the blue chef has just picked up a tomato and adds it to the pot about 2 seconds after the last frame, so the highlighted answer is add to pot.");
 
   // ============================================================ 3. question
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Introduction" });
@@ -300,7 +300,7 @@ async function main() {
     { text: "next subgoal given the previous one", options: { color: MUTED, fontSize: 13, breakLine: true } },
     { text: " ", options: { fontSize: 8, breakLine: true } },
     { text: "Symbolic BC (privileged)", options: { bold: true, breakLine: true } },
-    { text: "reads the simulator’s 64-d state, which a camera cannot see", options: { color: MUTED, fontSize: 13, breakLine: true } },
+    { text: "reads 96 features of the simulator state, which a camera cannot see", options: { color: MUTED, fontSize: 13, breakLine: true } },
     { text: " ", options: { fontSize: 8, breakLine: true } },
     { text: "Metrics", options: { bold: true, breakLine: true } },
     { text: "top-1 accuracy, macro-F1, NLL, calibration error, lead-time curves", options: { color: MUTED, fontSize: 13 } },
@@ -376,7 +376,7 @@ async function main() {
   const why = [
     [Fa.FaEye, range(probe, (v) => Math.round(v * 100)) + "%", `of frames: a linear probe names the kitchen from the vision model’s GRU state (chance ${range(chance, (v) => Math.round(v * 100))}%)`],
     [Fa.FaRandom, range(tv, (v) => (v * 100).toFixed(1)) + "%", "change in the predicted distribution when another kitchen’s rules are swapped in"],
-    [Fa.FaBorderAll, "1 : 1", "kitchen layouts to recipe lists in this dataset: every layout comes with exactly one recipe list"],
+    [Fa.FaBorderAll, "1 list", "of recipes per kitchen, always the same (8 kitchens, 7 different lists), so knowing the kitchen means knowing the recipes"],
   ];
   for (let i = 0; i < 3; i++) {
     const x = M + i * (3.9 + 0.2);
@@ -387,7 +387,7 @@ async function main() {
   }
   text(s, [
     { text: "So in training the recipe list is redundant: ", options: { bold: true } },
-    { text: "the pixels already identify the kitchen, and with it the recipes. The network learns to ignore the rules, and in a new kitchen it has nothing it learned to use them for." },
+    { text: "the pixels already identify the kitchen, and with it the recipes. Most likely that is why the network learns to ignore the rules, and in a new kitchen it has nothing it learned to use them for." },
   ], { x: M, y: 4.85, w: CW, h: 0.9, fontSize: 16 });
   card(s, M, 5.9, CW, 0.75, "test callout", "FCE9E3");
   text(s, [
@@ -414,7 +414,7 @@ async function main() {
   const bn = [
     ["−" + Math.round(gap("vision")) + " pts", "vision-only, seen → unseen kitchens", MODEL.vision],
     ["−" + Math.round(gap("symbolic")) + " pts", "symbolic model (reads the simulator state), seen → unseen", MODEL.symbolic],
-    [Math.round(pct(mainAcc("markov", "unseen"))) + "%", "Markov prior in every kitchen. Pixel models fall below it when the layout is new.", MODEL.markov],
+    [Math.round(pct(mainAcc("markov", "unseen"))) + "%", "Markov prior, in seen and unseen kitchens alike. Pixel models fall below it when the layout is new.", MODEL.markov],
   ];
   for (let i = 0; i < 3; i++) {
     const y = 1.5 + i * 1.75;
@@ -423,7 +423,44 @@ async function main() {
     text(s, bn[i][0], { x: 9.9, y: y + 0.12, w: 2.7, h: 0.6, fontSize: 32, bold: true, fontFace: "+mj-lt", valign: "middle" });
     text(s, bn[i][1], { x: 9.55, y: y + 0.8, w: 3.0, h: 0.72, fontSize: 12, color: C.text2 });
   }
-  s.addNotes("The bigger story is generalisation to new layouts. The pixel models lose about 31 points going from seen to unseen kitchens; the symbolic model, which reads the state directly, loses only 16. In some kitchens, like counter_circuit and you_shall_not_pass, the vision models barely beat chance. Rule conditioning does not address this: the hard part is reading a new layout from pixels.");
+  s.addNotes("The bigger story is generalisation to new layouts. The pixel models lose about 31 points going from seen to unseen kitchens; the symbolic model, which reads the state directly, loses only 16. In three kitchens (you_shall_not_pass, cramped_corridor and counter_circuit) vision-only does worse than always guessing the most common subgoal of that kitchen. Rule conditioning does not address this: the hard part is reading a new layout from pixels.");
+
+  // ============================================================ 10b. failure cases
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
+  s.addText("In a new kitchen it misreads the chefs", { placeholder: "title" });
+  const E = JSON.parse(fs.readFileSync(path.join(DIR, "..", "results", "error_analysis.json"), "utf8")).error_types;
+  const split = ["Seen kitchens", "Unseen kitchens"], ev = [E["vision|seen"], E["vision|unseen"]];
+  s.addChart(pres.charts.BAR, [
+    { name: "Correct", labels: split, values: ev.map((e) => e.correct) },
+    { name: "Wrong, but possible", labels: split, values: ev.map((e) => e.possible_but_wrong) },
+    { name: "Impossible with what the chef holds", labels: split, values: ev.map((e) => e.impossible) },
+  ], {
+    ...chartBase(), x: M, y: 1.4, w: 6.0, h: 3.2, barDir: "bar", barGrouping: "stacked", barGapWidthPct: 45, catAxisOrientation: "maxMin",
+    chartColors: [H.accent3, H.accent5, H.accent1], showTitle: true, title: "Vision-only predictions by type", valAxisHidden: true,
+    valAxisMinVal: 0, valAxisMaxVal: 1, valGridLine: { style: "none" }, showValue: true, dataLabelPosition: "ctr", dataLabelFormatCode: "0%",
+    dataLabelFontSize: 14, dataLabelFontBold: true, catAxisLabelFontSize: 13, showLegend: true, legendPos: "b", objectName: "error type chart", altText: "Share of correct, possible but wrong, and impossible predictions",
+  });
+  text(s, [
+    { text: "Impossible answers triple in new kitchens, ", options: { bold: true } },
+    { text: `from ${Math.round(100 * ev[0].impossible)}% to ${Math.round(100 * ev[1].impossible)}%: the model often misreads what the chef is carrying.` },
+  ], { x: M, y: 4.95, w: 6.0, h: 0.85, fontSize: 16 });
+  text(s, "Impossible = the game does not allow it, for example adding to a pot while carrying a finished soup.", { x: M, y: 5.95, w: 6.0, h: 0.6, fontSize: 13, color: C.text2 });
+  const F = JSON.parse(fs.readFileSync(path.join(DIR, "..", "poster", "assets", "examples.json"), "utf8"));
+  const gname = (g) => g.replace(/_/g, " "), pc = (v) => Math.round(100 * v) + "%";
+  [["Hands misread", "Blue carries a soup"], ["Wrong target", "Blue has empty hands"]].forEach(([head, held], j) => {
+    const y = 1.4 + j * 2.65, x = 7.0, cw = W - M - x;
+    card(s, x, y, cw, 2.45, head + " card");
+    s.addImage({ path: path.join(DIR, "..", "poster", "assets", `fail_${j}.png`), x: x + 0.22, y: y + 0.62, w: 2.9, h: 2.9 * 75 / 195, altText: `Frame where the model is wrong: ${held}`, objectName: "failure frame" });
+    text(s, head, { x: x + 0.22, y: y + 0.17, w: 2.9, h: 0.35, fontSize: 16, bold: true });
+    text(s, `${held}; next: ${gname(F[j].unseen.true)}`, { x: x + 0.22, y: y + 1.88, w: 5.2, h: 0.35, fontSize: 14, color: C.text2 });
+    text(s, [
+      { text: "New to this kitchen", options: { fontSize: 13, color: C.text2, breakLine: true } },
+      { text: `${gname(F[j].unseen.goal)}, ${pc(F[j].unseen.p)}`, options: { fontSize: 15, bold: true, color: C.accent1, breakLine: true, paraSpaceAfter: 6 } },
+      { text: "Trained on it", options: { fontSize: 13, color: C.text2, breakLine: true } },
+      { text: `${gname(F[j].seen.goal)}, ${pc(F[j].seen.p)}`, options: { fontSize: 15, bold: true, color: C.accent3 } },
+    ], { x: x + 3.32, y: y + 0.55, w: cw - 3.5, h: 1.3 });
+  });
+  s.addNotes("Where does it go wrong? I sorted the vision-only predictions into correct, wrong but possible, and impossible given what the chef is holding. In seen kitchens 9 percent are impossible; in unseen kitchens 28 percent. Two real frames from counter_circuit. Top: the blue chef carries a finished soup and serves it next, but the model that never saw this kitchen says add to pot with 85 percent confidence, which is impossible. The model trained on this kitchen says serve, 99 percent. Bottom: the hands are read correctly, but the target is wrong, a dish instead of an onion.");
 
   // ============================================================ 11. lead time
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
@@ -457,7 +494,7 @@ async function main() {
     text(s, cap, { x, y: 1.45 + dh + 0.1, w: dw, h: 0.35, fontSize: 12, color: C.text2 });
   });
   const facts = [
-    [Fa.FaStopwatch, "31–43 ms per prediction", "the game steps every 150 ms"],
+    [Fa.FaStopwatch, "Usually under 60 ms per step", "the game steps every 150 ms"],
     [Fa.FaEquals, "Same as the evaluation", "live and offline predictions agree within 2·10⁻⁵"],
     [Fa.FaPlay, "Watch or play", "a recorded test game, or two people at the keyboard"],
   ];
@@ -496,8 +533,30 @@ async function main() {
     "Layout-invariant visual features: object-centric encoders, layout augmentation",
     "The cross-year 2019 → 2020 test from the proposal (not done)",
   ]), { x: 8.8, y: 2.45, w: 3.7, h: 2.8, fontSize: 16, color: C.background2 });
-  text(s, "Thank you. Questions?", { x: M, y: 6.25, w: 7, h: 0.55, fontSize: 24, bold: true, color: C.background1, fontFace: "+mj-lt" });
+  text(s, "Thank you. Questions?", { x: M, y: 5.95, w: 7, h: 0.55, fontSize: 24, bold: true, color: C.background1, fontFace: "+mj-lt" });
+  text(s, "Code: github.com/web-developer2003/overcooked-partner-anticipation  ·  AI assistance: Claude (Anthropic) helped with code, experiments and slides", { x: M, y: 6.75, w: 11.2, h: 0.3, fontSize: 12, color: C.accent5 });
   s.addNotes("To sum up. The answer to the research question is no: telling the model the recipe rules did not help in new kitchens, and the shuffled-rules control shows it does not read them. The small gain in seen kitchens comes from the consistency loss. The real problem is visual generalisation to new layouts. This is the outcome the proposal listed as evidence against the hypothesis, and the diagnostics explain why. Thank you.");
+
+  // ============================================================ backup: tools
+  pres.addSection({ title: "Backup" });
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup" });
+  s.addText("Backup: tools and libraries", { placeholder: "title" });
+  const tools = [
+    [Fa.FaPython, "Language", "Python 3.10, in its own virtual environment (uv)"],
+    [Fa.FaBrain, "Model", "PyTorch 2.14 and torchvision (ResNet-18); trained on the Mac's GPU through MPS"],
+    [Fa.FaUtensils, "Game and data", "Overcooked-AI simulator and its 2020 human–human recordings"],
+    [Fa.FaTable, "Data handling", "NumPy, pandas and Parquet files (pyarrow)"],
+    [Fa.FaChartBar, "Evaluation", "scikit-learn for macro-F1 and the linear probe; own code for the bootstrap; Matplotlib"],
+    [Fa.FaGamepad, "Live demo", "pygame draws the kitchen and the forecast; FFmpeg made the backup video"],
+  ];
+  for (let i = 0; i < tools.length; i++) {
+    const gw = (CW - 0.6) / 3, x = M + (i % 3) * (gw + 0.3), y = 1.5 + Math.floor(i / 3) * 2.65;
+    card(s, x, y, gw, 2.35, tools[i][1] + " card");
+    await tile(s, tools[i][0], x + 0.28, y + 0.28, C.accent1, 0.55, tools[i][1]);
+    text(s, tools[i][1], { x: x + 1.0, y: y + 0.28, w: gw - 1.2, h: 0.55, fontSize: 18, bold: true, valign: "middle" });
+    text(s, tools[i][2], { x: x + 0.28, y: y + 1.05, w: gw - 0.56, h: 1.1, fontSize: 15, color: C.text2 });
+  }
+  s.addNotes("Backup slide, only if asked what was used. Everything is open source. Exact versions are in requirements.txt and 38 automatic tests check the pipeline. AI assistance: Claude (Anthropic) helped write the code, run the experiments and prepare the slides.");
 
   await pres.writeFile({ fileName: OUT });
   await applyTheme(OUT, THEME);
