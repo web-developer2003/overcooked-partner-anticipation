@@ -24,6 +24,8 @@ slides/~$*
 
 # Personal and local files
 docs/PRESENTATION_GUIDE_UZ.md
+docs/Exam_Study_Guide.*
+docs/Exam_Day_Guide_UZ.*
 docs/*.docx
 /scratch/
 /.claude/

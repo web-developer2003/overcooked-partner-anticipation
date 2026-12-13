@@ -1,0 +1,151 @@
+{
+ "error_types": {
+  "vision|seen": {
+   "correct": 0.66055682105796,
+   "possible_but_wrong": 0.25151100987091873,
+   "impossible": 0.08793216907112124,
+   "label_possible": 1.0
+  },
+  "vision|unseen": {
+   "correct": 0.3483675018982536,
+   "possible_but_wrong": 0.37296886864085044,
+   "impossible": 0.27866362946089596,
+   "label_possible": 1.0
+  },
+  "rule|seen": {
+   "correct": 0.6793065046823589,
+   "possible_but_wrong": 0.2565325234117945,
+   "impossible": 0.06416097190584662,
+   "label_possible": 1.0
+  },
+  "rule|unseen": {
+   "correct": 0.3433864844343204,
+   "possible_but_wrong": 0.40832194381169323,
+   "impossible": 0.24829157175398633,
+   "label_possible": 1.0
+  }
+ },
+ "recall": {
+  "vision|seen": {
+   "fetch_onion": 0.6040522180873058,
+   "fetch_tomato": 0.6093848085373509,
+   "fetch_dish": 0.659828389738229,
+   "add_to_pot": 0.9112807856445061,
+   "start_cooking": 0.19157496154301265,
+   "pick_up_soup": 0.8114311842706905,
+   "serve": 0.7848134873224479,
+   "place_on_counter": 0.27217830478700045
+  },
+  "vision|unseen": {
+   "fetch_onion": 0.28841041998936734,
+   "fetch_tomato": 0.3229755178907721,
+   "fetch_dish": 0.33686136155755914,
+   "add_to_pot": 0.5651704457812741,
+   "start_cooking": 0.1853035143769968,
+   "pick_up_soup": 0.296159122085048,
+   "serve": 0.29072082835523694,
+   "place_on_counter": 0.2506587615283267
+  },
+  "rule|seen": {
+   "fetch_onion": 0.6099297064209345,
+   "fetch_tomato": 0.6381303620004185,
+   "fetch_dish": 0.6716755956269872,
+   "add_to_pot": 0.9026685176615764,
+   "start_cooking": 0.22458880605845463,
+   "pick_up_soup": 0.8281207133058985,
+   "serve": 0.7924465684322315,
+   "place_on_counter": 0.3660518225735617
+  },
+  "rule|unseen": {
+   "fetch_onion": 0.28344852029062556,
+   "fetch_tomato": 0.31552102950408034,
+   "fetch_dish": 0.32928263426107407,
+   "add_to_pot": 0.5070183556995218,
+   "start_cooking": 0.192403265885694,
+   "pick_up_soup": 0.31275720164609055,
+   "serve": 0.30983671843886895,
+   "place_on_counter": 0.31620553359683795
+  }
+ },
+ "kitchens": {
+  "per_kitchen": {
+   "asymmetric_advantages_tomato": {
+    "rule": 0.3722637305020317,
+    "vision": 0.3637436099095557,
+    "most_common_class": 0.2080220212347621,
+    "diff": 0.008520120592476033
+   },
+   "counter_circuit": {
+    "rule": 0.18867202449292,
+    "vision": 0.229876259727006,
+    "most_common_class": 0.25066972828166856,
+    "diff": -0.041204235234086006
+   },
+   "cramped_corridor": {
+    "rule": 0.2520086862106406,
+    "vision": 0.2263843648208469,
+    "most_common_class": 0.23680781758957656,
+    "diff": 0.025624321389793703
+   },
+   "inverse_marshmallow_experiment": {
+    "rule": 0.5229061814427668,
+    "vision": 0.5045812362885534,
+    "most_common_class": 0.19008904374758032,
+    "diff": 0.018324945154213346
+   },
+   "marshmallow_experiment": {
+    "rule": 0.4675545110327719,
+    "vision": 0.46781564172868517,
+    "most_common_class": 0.2056404230317274,
+    "diff": -0.00026113069591326976
+   },
+   "marshmallow_experiment_coordination": {
+    "rule": 0.49528606483275217,
+    "vision": 0.5171122304016531,
+    "most_common_class": 0.1863618752421542,
+    "diff": -0.021826165568900935
+   },
+   "soup_coordination": {
+    "rule": 0.3906971375807941,
+    "vision": 0.41193444136657437,
+    "most_common_class": 0.21433518005540167,
+    "diff": -0.02123730378578026
+   },
+   "you_shall_not_pass": {
+    "rule": 0.11958961205514589,
+    "vision": 0.1295286950945816,
+    "most_common_class": 0.22795767874318693,
+    "diff": -0.009939083039435706
+   }
+  },
+  "mean_diff": -0.005249816398454137,
+  "mean_diff_ci": [
+   -0.019818930454759354,
+   0.009259174815652247
+  ],
+  "runs_rule_better_of_12": {
+   "seen": 10,
+   "unseen": 4
+  }
+ },
+ "pairs": {
+  "seen": {
+   "diff": 0.018749683624398883,
+   "ci": [
+    0.015540672046215105,
+    0.02205639889415943
+   ],
+   "n_pairs": 11,
+   "pairs_rule_better": 10
+  },
+  "unseen": {
+   "diff": -0.004981017463933181,
+   "ci": [
+    -0.009051844191525505,
+    -0.0005282143631157977
+   ],
+   "n_pairs": 11,
+   "pairs_rule_better": 3
+  }
+ }
+}

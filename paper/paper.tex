@@ -1,0 +1,282 @@
+% Build (macOS, system fonts):  cd paper && tectonic paper.tex
+% Figures and tables come from make_figures.py and make_tables.py.
+\DeclareFontFamily{TU}{ptm}{}
+\DeclareFontShape{TU}{ptm}{m}{n}{<->"[/System/Library/Fonts/Supplemental/Times\space New\space Roman.ttf]:mapping=tex-text"}{}
+\DeclareFontShape{TU}{ptm}{m}{it}{<->"[/System/Library/Fonts/Supplemental/Times\space New\space Roman\space Italic.ttf]:mapping=tex-text"}{}
+\DeclareFontShape{TU}{ptm}{bx}{n}{<->"[/System/Library/Fonts/Supplemental/Times\space New\space Roman\space Bold.ttf]:mapping=tex-text"}{}
+\DeclareFontShape{TU}{ptm}{b}{n}{<->"[/System/Library/Fonts/Supplemental/Times\space New\space Roman\space Bold.ttf]:mapping=tex-text"}{}
+\DeclareFontShape{TU}{ptm}{bx}{it}{<->"[/System/Library/Fonts/Supplemental/Times\space New\space Roman\space Bold\space Italic.ttf]:mapping=tex-text"}{}
+\DeclareFontShape{TU}{ptm}{b}{it}{<->"[/System/Library/Fonts/Supplemental/Times\space New\space Roman\space Bold\space Italic.ttf]:mapping=tex-text"}{}
+\DeclareFontShape{TU}{ptm}{m}{sc}{<->"[/System/Library/Fonts/Supplemental/STIXTwoText.ttf]:+smcp,mapping=tex-text"}{}
+\DeclareFontFamily{TU}{pcr}{}
+\DeclareFontShape{TU}{pcr}{m}{n}{<->s*[0.88]"[/System/Library/Fonts/Supplemental/Courier\space New.ttf]"}{}
+\DeclareFontFamily{TU}{stixm}{}
+\DeclareFontShape{TU}{stixm}{m}{n}{<->"[/System/Library/Fonts/Supplemental/STIXTwoMath.otf]"}{}
+\documentclass[conference,a4paper]{IEEEtran}
+\DeclareFontFamily{OMS}{cmsy}{\skewchar\font48 }
+\DeclareFontShape{OMS}{cmsy}{m}{n}{<->cmsy10}{}
+\DeclareFontFamily{OMX}{cmex}{}
+\DeclareFontShape{OMX}{cmex}{m}{n}{<->cmex10}{}
+\usepackage{cite}
+\usepackage{graphicx,booktabs,array,url,balance}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Rule-Conditioned Next-Subgoal Anticipation in Overcooked},pdfauthor={Jamshid Vakhobov}}
+\DeclareSymbolFont{operators}{TU}{ptm}{m}{n}
+\DeclareSymbolFont{letters}{TU}{ptm}{m}{it}
+\DeclareSymbolFont{stixsym}{TU}{stixm}{m}{n}
+\AtBeginDocument{%
+ \Umathcode`\-="2 \symoperators "2212 \Umathcode`\,="6 \symoperators "2C \Umathcode`\.="0 \symoperators "2E
+ \Umathcode`\/="0 \symoperators "2F \Umathcode`\<="3 \symoperators "3C \Umathcode`\>="3 \symoperators "3E
+ \Umathchardef\gamma="0 \symletters "03B3 \Umathchardef\beta="0 \symletters "03B2
+ \Umathchardef\phi="0 \symletters "03C6 \Umathchardef\rho="0 \symletters "03C1
+ \Umathchardef\sum="1 \symstixsym "2211
+ \Umathchardef\odot="2 \symstixsym "2299 \Umathchardef\times="2 \symoperators "D7 \Umathchardef\pm="2 \symoperators "B1
+ \Umathchardef\ge="3 \symoperators "2265 \Umathchardef\le="3 \symoperators "2264}
+\makeatletter\newcommand{\tabinput}[1]{\@@input #1 }\makeatother % \input that works inside a tabular
+\newcommand{\sg}[1]{\textit{#1}}
+\begin{document}
+
+\title{Rule-Conditioned Next-Subgoal Anticipation\\in Overcooked}
+\author{\IEEEauthorblockN{Jamshid Vakhobov}
+\IEEEauthorblockA{Student ID 230165, group CS-1 (individual project)\\
+Computer Vision, 4-COV-10-413. Lecturer: Ibragim Atadjanov\\
+December 2026}}
+\maketitle
+
+\begin{abstract}
+A robot that helps in a kitchen should know what its human partner will do next. The recipes are usually known in advance, so it is natural to give them to the model. We ask whether this improves anticipation of a partner's next subgoal from images, and whether it helps most in kitchens never seen in training. We render 287 recorded human--human Overcooked games into 56,726 frames, label each chef's next subgoal (8 classes), and compare a ResNet-18--GRU model with the same model given the recipe list through feature-wise modulation (FiLM) and a rule-consistency loss. Over four folds that hold out whole kitchens and human pairs, with three seeds, the rules do not help in unseen kitchens ($-$0.5 points, 95\% interval $-$1.3 to $+$0.3). In seen kitchens accuracy rises by 1.9 points, but a similar gain appears with the loss alone, and shuffling the recipes changes nothing. Each kitchen has only one recipe list and the model can tell kitchens apart from pixels, which likely makes the list redundant. The larger problem is visual: in a new kitchen accuracy falls from 66\% to 35\%, below a simple prior that uses the previous subgoal, and the model often misreads what the chefs hold.
+\end{abstract}
+
+\section{Introduction}
+People who cook together watch each other. If my partner is carrying an onion to the pot, I can fetch a dish. A machine that shares a kitchen with a person needs the same ability: it must anticipate the partner's next \emph{subgoal}, such as \sg{fetch onion} or \sg{serve}, before it happens.
+
+Overcooked-AI~\cite{carroll2019} is a standard test bed for this kind of teamwork. Two chefs fetch ingredients, fill pots, cook and serve soups. The partner models we found for it read the exact game state. A camera-based assistant has no such access. It sees pixels, and it will meet kitchens it was not trained in. One useful thing it can know in advance is the menu. Recipes do not depend on the floor plan, so they could carry over to a new kitchen when visual habits do not.
+
+We therefore ask: \emph{does conditioning a visual-history model on the known recipe rules improve anticipation of a human partner's next subgoal, compared with the same model without rules, and is the gain larger in unseen kitchens?} The hypothesis, written down in the project proposal before the experiments, was yes to both, and that the gain would vanish with shuffled rules.
+
+The answer is no. Our contributions are:
+\begin{itemize}
+\item a protocol for anticipating a human partner's subgoal from pixels in kitchens held out from training: event-based labels, splits that separate human pairs, and lead-time curves;
+\item a controlled test of two ways to use known rules, FiLM conditioning (C1) and a rule-consistency loss (C2), against an otherwise identical model;
+\item an analysis of the negative result: the rules are almost ignored, and the main failure in new kitchens is visual.
+\end{itemize}
+
+\section{Related Work}
+\textbf{Partner models in Overcooked.} Carroll et al.~\cite{carroll2019} released the environment and human--human data, and cloned human behaviour from a hand-designed 64-dimensional state vector. Wang et al.~\cite{wang2024} train a Transformer that predicts an AI agent's future atomic actions from the game state and show the predictions to a human teammate. Its accuracy drops in 8 of 10 scenarios when the agent plays with real people, and the authors suggest predicting more meaningful intentions, such as the agent's current goal, as future work. Both systems read symbolic state, not images.
+
+\textbf{New kitchens.} OvercookedV2~\cite{gessler2025} traces much of the failure to coordinate with new partners to poor coverage of states in training. The Overcooked Generalisation Challenge~\cite{ruhdorfer2024} finds that current agents do not generalise well to new layouts and partners. These works study agents that act. We study a model that only watches and forecasts.
+
+\textbf{Anticipation from video.} Zatsarynna and Gall~\cite{zatsarynna2023} add a goal branch and a loss that keeps the anticipated action consistent with the goal. MixANT~\cite{wasim2025} forecasts several plausible long-term futures. In~\cite{zatsarynna2023} the goal is learned from labels and its branch is dropped at test time, whereas our rules are given and stay available. In trajectory forecasting, modelling how agents react to each other is also central~\cite{wong2025}.
+
+\textbf{Using known rules in a network.} FiLM~\cite{perez2018} lets a side input scale and shift features. The semantic loss~\cite{xu2018} penalises probability mass on outputs that break a logical constraint. We use both ideas.
+
+\textbf{Gap.} We found no work that anticipates a human partner's subgoal from images, with known rules that differ between kitchens, and tests it in kitchens held out from training. This combination is what we study.
+
+\section{Data and Labels}
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/kitchens.pdf}
+\caption{The eight kitchens as the model sees them, with the recipes that can be ordered in each (O: onion, T: tomato). Every kitchen has exactly one recipe list, and the two marshmallow kitchens share one. Brown: counters; light grey: serving area; white: dishes; dark grey: pots.}
+\label{fig:kitchens}
+\end{figure*}
+
+\textbf{Games.} We use the 2020 human--human data of Overcooked-AI~\cite{carroll2019}: 287 games, 113,347 time steps, 8 kitchens, and 86 players in 43 fixed pairs (Fig.~\ref{fig:kitchens}). There are 7 different recipe lists.
+
+\textbf{Frames.} Every second game state is drawn by the simulator's own renderer at 15 pixels per tile and padded to 75$\times$195 pixels. This gives 56,726 clean top-down images at about 3.3 frames per second.
+
+\textbf{Labels.} An event is recorded when a chef's \emph{interact} action changes the world. The eight classes, with their share of the labels, are \sg{add to pot} (20.2\%), \sg{fetch onion} (18.0\%), \sg{fetch tomato} (17.6\%), \sg{fetch dish} (12.8\%), \sg{pick up soup} (12.2\%), \sg{serve} (7.6\%), \sg{place on counter} (6.7\%) and \sg{start cooking} (4.9\%). The label of a frame, for each chef, is that chef's first event at or after the frame. The \emph{lead time} is the number of steps until it happens: the median is 10 steps (1.5~s), and 72\% of labels lie within 20 steps. Frames with no later event are not scored (9\% of chef-frames), which leaves 103,611 labelled chef-frames. As a check, all 12,699 changes of a held object in the data are explained by a detected event.
+
+\textbf{Who is the partner?} Either chef can be the partner of the other, so the model predicts both and results pool both.
+
+\section{Method}
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/pipeline.pdf}
+\caption{The rule-conditioned model. Orange parts know the recipe rules and are absent from the vision-only model. Everything else, including the state head, is the same in both. Neither model ever receives the simulator state or future frames as input.}
+\label{fig:pipeline}
+\end{figure*}
+
+\textbf{Vision-only model.} Each of the last $T=8$ frames (2.4~s) passes through ResNet-18~\cite{he2016} up to the third of its four stages, with ImageNet weights~\cite{russakovsky2015}. At this depth the feature map has one cell per kitchen tile (5$\times$13). A 1$\times$1 convolution reduces it to 32 channels. The map is then flattened, which keeps positions, and projected to 256 values. A GRU~\cite{cho2014} reads the 8 frames and gives a history vector $h$. A two-layer perceptron turns $h$ into a distribution $p$ over 8 subgoals for each chef. The first convolution and the first stage stay frozen.
+
+\textbf{C1: recipes as input.} Each recipe that can be ordered is described by four numbers: onions and tomatoes (each divided by 3), whether it is a bonus recipe, and its value. The list is a set, so we encode it as in Deep Sets~\cite{zaheer2017}: a shared network $\phi$ per recipe, the mean, then a network $\rho$ that outputs $\gamma$ and $\beta$. These modulate the history vector by FiLM~\cite{perez2018}:
+\begin{equation}
+h_{r} = \gamma \odot h + \beta .
+\end{equation}
+FiLM starts as the identity ($\gamma=1$, $\beta=0$), so the model starts out equal to the vision-only one.
+
+\textbf{C2: rule-consistency loss.} A linear \emph{state head} reads from $h$ what each chef holds (5 classes) and what is in each pot (13 classes). From these predictions and the true recipes, a fixed function computes how feasible each subgoal $k$ is, $0 \le F_k \le 1$. What a chef holds gives hard limits: a chef with empty hands cannot add to a pot. The recipes give soft ones: if an onion fits no pot under the current recipes, \sg{fetch onion} gets weight 0.05 instead of 0, because people sometimes break these rules (1.2--3.3\% of labels of the affected classes). The loss rewards probability on feasible subgoals, in the form of the semantic loss~\cite{xu2018}:
+\begin{equation}
+L_{\mathrm{rule}} = -\log \sum_{k=1}^{8} p_k F_k .
+\end{equation}
+
+\textbf{Training loss.} With $L_{\mathrm{goal}}$ and $L_{\mathrm{state}}$ the cross-entropies of the subgoals and of the state head,
+\begin{equation}
+L = L_{\mathrm{goal}} + 0.5\, L_{\mathrm{state}} + 0.5\, L_{\mathrm{rule}} .
+\end{equation}
+The last term is used only in variants with C2. The state head is trained in \emph{every} variant. The comparison therefore differs only in the rules and not in extra supervision.
+
+\textbf{Size and training.} The models have 3.80 million parameters without FiLM and 3.84 million with it. We use AdamW~\cite{loshchilov2019} (learning rate $10^{-3}$, and $3\times10^{-4}$ for the ResNet; weight decay $10^{-4}$), a cosine schedule with 5\% warm-up, gradient clipping at 1.0, 6 epochs, and batches of 4 sequences of 40 positions. We keep the epoch with the lowest validation loss. One run takes about 14 minutes on average on an Apple M3 laptop.
+
+\section{Experimental Protocol}
+\textbf{Splits.} Games of the same two people are not independent, so the 43 pairs are split, not the frames: 28 pairs for training (196 games), 4 for validation (28) and 11 for testing (63). The official split was not used because 32 of its 34 test pairs also appear in its training part.
+
+\textbf{Unseen kitchens.} In each of four folds two kitchens are removed from training and validation, so every kitchen is held out once. A fold trains on about 148 games in six kitchens. \emph{Seen} results use test pairs in those six kitchens. \emph{Unseen} results use the same test pairs in the two removed kitchens. The people are therefore new in both cases, and only the kitchen differs.
+
+\textbf{Baselines.} (a)~The \emph{frequency prior} always predicts the training class frequencies. (b)~The \emph{Markov prior} predicts from the same chef's true previous subgoal. This is information the image models are not given. (c)~\emph{Symbolic BC} follows behaviour cloning in~\cite{carroll2019}: a perceptron on 96 state features from the simulator. It is a privileged reference that shows roughly what perfect perception would allow. (d)~The \emph{vision-only} model is the main control.
+
+\textbf{Metrics.} We report top-1 accuracy, macro-F1 (the mean F1 over classes, because classes are unbalanced), negative log-likelihood (NLL), and expected calibration error (ECE, 15 bins)~\cite{guo2017}. Lower is better for the last two.
+
+\textbf{Runs and uncertainty.} The two main models are trained with 3 seeds on 4 folds. Ablations use 1 seed on 4 folds, which makes 36 training runs. Differences are tested by a paired bootstrap: the 63 test games are resampled 2,000 times, both models are scored on the same games, and the middle 95\% of the differences is reported. ``Points'' are percentage points of accuracy.
+
+\textbf{Choices made before the final runs.} One check on fold 0 (vision-only, 3 epochs) compared ways to pool the feature map. It used validation pairs in the held-out kitchens and never the test pairs. Flattening without augmentation reached 32.0\% there, flattening with random flips and shifts 29.9\%, and average and max pooling with the same augmentation 28.6\%. All models use the first option.
+
+\section{Results}
+\begin{table}[t]
+\caption{Main comparison (mean ± standard deviation over folds and seeds)}
+\label{tab:main}
+\centering\footnotesize\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Accuracy (\%) & Macro-F1 (\%) & NLL & ECE \\
+\midrule
+\tabinput{tables/main.tex}
+\bottomrule
+\multicolumn{5}{@{}l@{}}{\scriptsize $^{a}$Given the chef's true previous subgoal. $^{b}$Reads the simulator state, not images.}\\[-1pt]
+\multicolumn{5}{@{}l@{}}{\scriptsize The two priors have no random seed (4 runs); the other models have 12 runs.}
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Paired differences in accuracy (points, 95\% interval over test games)}
+\label{tab:tests}
+\centering\footnotesize\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Comparison & Seeds & Seen kitchens & Unseen kitchens \\
+\midrule
+\tabinput{tables/tests.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Do the rules help?}
+Table~\ref{tab:main} gives the main comparison and Table~\ref{tab:tests} the paired tests. In \textbf{unseen kitchens} the rule-conditioned model is not better: $-$0.5 points [$-$1.3, $+$0.3]. It is also less well calibrated there (ECE 0.32 against 0.24), and its NLL is 0.33 higher [$+$0.23, $+$0.43]. In \textbf{seen kitchens} it gains 1.9 points [$+$1.4, $+$2.4]. The hypothesis predicted a larger gain in unseen kitchens. The difference between the two gains goes the other way: $-$2.4 points [$-$3.4, $-$1.3].
+
+The result does not hang on one kitchen or one run. The rule model is better in 10 of the 12 fold-and-seed runs in seen kitchens, but in only 4 of 12 in unseen ones. Fig.~\ref{fig:kitchen} shows each kitchen when it is held out: rules are better in three, equal in one and worse in four. Resampling the 8 kitchens instead of the games gives $-$0.5 points [$-$2.0, $+$0.9]. Resampling the 11 test pairs gives $+$1.9 [$+$1.6, $+$2.2] in seen and $-$0.5 [$-$0.9, $-$0.1] in unseen kitchens. With so few groups such intervals tend to be too narrow, so we read the last one only as no sign of a gain.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/per_kitchen.pdf}
+\caption{Accuracy in each kitchen when it is held out (3 seeds). The last column is the rule-conditioned minus the vision-only model, in points.}
+\label{fig:kitchen}
+\end{figure}
+
+\subsection{Which part gives the seen-kitchen gain?}
+Not the recipes as input. FiLM alone changes nothing, and giving the trained model another kitchen's recipes leaves its accuracy the same (Table~\ref{tab:tests}). The consistency loss alone gives the whole gain, $+$2.2 points. This loss also teaches the model to respect what a chef holds, which needs no recipe. It is therefore best seen as extra training supervision, and not as reasoning about recipes. In unseen kitchens its effect is $+$1.1 points with an interval that just reaches zero [0.0, $+$2.2] and only one seed, so we leave it open. Multiplying the final prediction by $F$ at test time did not help either.
+
+Visual history helps in seen kitchens: 8 frames beat a single frame by 2.1 points [$+$1.3, $+$2.8]. In unseen kitchens we see no such effect.
+
+\subsection{Why are the rules ignored?}
+\begin{table}[t]
+\caption{Are the recipes used? (one seed per fold)}
+\label{tab:diag}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+ & Kitchen named & Output change after & FiLM: shared part / \\
+Fold & from $h$ (chance), \% & recipe swap, \%: & spread between \\
+ & & seen / unseen & recipe lists \\
+\midrule
+\tabinput{tables/diagnostics.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:diag} gives three measurements.
+\begin{itemize}
+\item \textbf{The image already names the kitchen.} A linear probe~\cite{alain2016} on the vision-only model's $h$ identifies the kitchen in games it has not seen with 93--98\% accuracy (chance is 17--29\%). Because each kitchen has one recipe list, knowing the kitchen means knowing the recipes.
+\item \textbf{Other recipes barely change the output.} After a swap the predicted distribution moves by 0.3--1.3\% (total variation distance).
+\item \textbf{FiLM learns almost the same shift for every list.} The part of $(\gamma,\beta)$ shared by all lists is about 10 to 15 times larger than the spread between lists.
+\end{itemize}
+The likely explanation is that the list is redundant during training, so nothing pushes the model to read it. This resembles shortcut learning~\cite{geirhos2020}: the network uses the easiest cue that works on the training data. Our data cannot prove this. That would need kitchens with the same floor plan and different recipes.
+
+\subsection{Why do all image models fail in new kitchens?}
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/errors.pdf}
+\caption{(a) Every prediction is correct, wrong but possible with what the chef holds, or impossible with it. True labels are always possible. (b) How well the state head reads hands and pots, with one seed per fold; the black line is the accuracy of always giving the most common answer.}
+\label{fig:errors}
+\end{figure}
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/failures.pdf}
+\caption{Two test frames in \emph{counter circuit}, read by a vision-only model that never trained in this kitchen (``new to it'') and by one that did. (a) An impossible answer: a finished soup cannot be added to a pot. (b) A possible but wrong answer: it fits the empty hands and names the wrong item.}
+\label{fig:failures}
+\end{figure}
+Accuracy falls from 66.1\% to 35.2\% for the vision-only model, below the Markov prior (60.2\%). In NLL the image models are even worse than the constant frequency prior (2.26 and 2.58 against 2.00), because they stay confident when they are wrong. Symbolic BC also loses accuracy (75.6\% to 59.6\%), but about half as much. This suggests that part of the drop comes from new layouts and recipes as such, and much of the rest from perception.
+
+Two measurements support this. First, in unseen kitchens 28\% of the vision-only predictions are \emph{impossible} with what the chef holds, against 9\% in seen ones (Fig.~\ref{fig:errors}a). Second, the state head shows the misreading directly (Fig.~\ref{fig:errors}b): reading hands drops from 87\% to 65\%, and reading pots from 84\% to 27\%, which is worse than always giving the most common answer (47\%). A likely reason is the flattened feature map, which ties what the network learned to fixed positions in the image.
+
+Misread hands are not the whole story. When the hands are read correctly, accuracy in unseen kitchens is still only 45\%, against 71\% in seen ones. When they are misread it is 12\% (one seed per fold). Fig.~\ref{fig:failures} shows one example of each kind of error.
+
+\subsection{How early is the anticipation?}
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/lead_time.pdf}
+\caption{Accuracy against lead time. One step is about 0.15~s.}
+\label{fig:lead}
+\end{figure}
+In seen kitchens both image models stay above the Markov prior up to 40 steps (about 6~s) before the event (Fig.~\ref{fig:lead}). Beyond that both drop slightly below it. In unseen kitchens both image models lie below the Markov prior at every lead time. The rule and vision-only curves nearly overlap there, so the rules do not help at a particular horizon either.
+
+Some classes are hard even in seen kitchens. The vision-only model finds 91\% of \sg{add to pot} labels but only 19\% of \sg{start cooking} and 27\% of \sg{place on counter}.
+
+\section{Discussion and Limitations}
+\textbf{Verdict on the hypothesis.} The proposal named three signs against it: no gain in unseen kitchens, gains that are not larger there, and no loss from shuffled rules. All three appeared. The hypothesis is not supported.
+
+\textbf{What this does not show.} It does not show that rules are useless for anticipation. It shows that this model, trained on this data, had no reason to use them. Several limits apply:
+\begin{itemize}
+\item There are only 8 kitchens, with one recipe list each. Layout and rules cannot be separated. For six of the eight held-out kitchens the recipe list is new as well.
+\item Images are clean renderings. Real cameras would add noise, occlusion and perspective.
+\item FiLM acts only after the GRU. Conditioning earlier layers was not tried.
+\item C2 mixes recipe rules with limits that come from the hands, so its gain cannot be credited to recipes.
+\item Ablations and diagnostics use one seed per fold.
+\item We measure prediction only. We make no claim that it would improve teamwork.
+\end{itemize}
+
+\textbf{Changes from the proposal.} \sg{Start cooking} became an eighth class because it is a separate action in the 2020 game. The state head was added to every variant to make the comparison fair. The planned test from 2019 to 2020 data was not done, because the 2019 games have one onion recipe and older game rules.
+
+\textbf{Next steps.} The decisive experiment keeps the floor plan and changes the recipes, so that the recipes carry information the image does not. Separately, perception in new kitchens must improve first, for example with features tied to objects and chefs instead of image positions.
+
+\section{Conclusion}
+We tested whether known recipe rules help a visual model anticipate a human partner's next subgoal. In unseen kitchens they do not. In seen kitchens a small gain comes from a training loss, and not from reading the recipes. When every training kitchen has a single recipe list, a network can ignore the list at no cost. The main obstacle to anticipation in a new kitchen is to see correctly what the chefs and pots are doing.
+
+\section*{Reproducibility}
+{\raggedright
+Code:\\\url{https://github.com/web-developer2003/overcooked-partner-anticipation}\\The README lists every command from installation to tables. In short: \texttt{scripts/convert\_human\_data.py} and \texttt{pa.data.build} prepare the data, \texttt{pa.baselines} and \texttt{scripts/run\_grid.py} run all experiments (36 trainings, 7--9 hours on an Apple M3 with 16~GB), and \texttt{scripts/report.py}, \texttt{diagnostics.py}, \texttt{error\_analysis.py} and \texttt{state\_head.py} produce the tables, tests and analyses. \texttt{paper/make\_figures.py} and \texttt{make\_tables.py} draw the figures and tables of this paper from those files. Splits and seeds (0, 1, 2) are fixed. The software versions are pinned (Python 3.10, PyTorch 2.14.1, torchvision 0.29.2), and 38 automatic tests check labels, rules, splits and metrics. The data and trained models are not stored in the repository; the scripts recreate them.\par}
+
+\section*{Reused Resources}
+Simulator, renderer and human data: Overcooked-AI~\cite{carroll2019}, MIT licence, commit \texttt{739950a}. The 96 features of Symbolic BC come from the same code. ResNet-18 with ImageNet weights: torchvision, BSD-3 licence. Developed in this project: rendering pipeline, labels, splits, recipe encoder, consistency loss, baselines, evaluation and analysis.
+
+\section*{Responsible Use}
+The gameplay data are public and anonymised. No new participants were involved and no personal data were collected. Predicting what people will do can also be used to monitor them; this work covers only a cooking game.
+
+\section*{Individual Contribution}
+This is an individual project. Jamshid Vakhobov is the only team member and is responsible for all parts: question and design, data and labels, model, experiments, analysis and this paper.
+
+\section*{Use of AI Assistance}
+Claude (Anthropic), an AI assistant, was used to write code, run the experiments, analyse the results, prepare the figures and draft the text of this paper. The author is responsible for the content.
+
+\balance
+\begin{thebibliography}{17}
+\bibitem{carroll2019} M. Carroll, R. Shah, M. K. Ho, T. L. Griffiths, S. A. Seshia, P. Abbeel, and A. Dragan, ``On the utility of learning about humans for human-AI coordination,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2019. arXiv:1910.05789.
+\bibitem{wang2024} C. Wang, Z. Chen, and H. Liu, ``On the utility of external agent intention predictor for human-AI coordination,'' in \emph{Proc. AAMAS}, 2024, extended abstract. Full version with A. Cangelosi: arXiv:2405.02229.
+\bibitem{gessler2025} T. Gessler, T. Dizdarevic, A. Calinescu, B. Ellis, A. Lupu, and J. N. Foerster, ``OvercookedV2: Rethinking Overcooked for zero-shot coordination,'' in \emph{Int. Conf. Learning Representations (ICLR)}, 2025. arXiv:2503.17821.
+\bibitem{ruhdorfer2024} C. Ruhdorfer, M. Bortoletto, A. Penzkofer, and A. Bulling, ``The Overcooked Generalisation Challenge: Evaluating cooperation with novel partners in unknown environments using unsupervised environment design,'' \emph{Trans. Machine Learning Research}. arXiv:2406.17949.
+\bibitem{zatsarynna2023} O. Zatsarynna and J. Gall, ``Action anticipation with goal consistency,'' in \emph{IEEE Int. Conf. Image Processing (ICIP)}, 2023. arXiv:2306.15045.
+\bibitem{wasim2025} S. T. Wasim, H. Suleman, O. Zatsarynna, M. Naseer, and J. Gall, ``MixANT: Observation-dependent memory propagation for stochastic dense action anticipation,'' in \emph{Proc. IEEE/CVF Int. Conf. Computer Vision (ICCV)}, 2025, pp. 14613--14622.
+\bibitem{wong2025} C. Wong, Z. Zou, and B. Xia, ``Resonance: Learning to predict social-aware pedestrian trajectories as co-vibrations,'' in \emph{Proc. IEEE/CVF Int. Conf. Computer Vision (ICCV)}, 2025, pp. 25788--25799.
+\bibitem{perez2018} E. Perez, F. Strub, H. de Vries, V. Dumoulin, and A. Courville, ``FiLM: Visual reasoning with a general conditioning layer,'' in \emph{Proc. AAAI}, 2018. arXiv:1709.07871.
+\bibitem{xu2018} J. Xu, Z. Zhang, T. Friedman, Y. Liang, and G. Van den Broeck, ``A semantic loss function for deep learning with symbolic knowledge,'' in \emph{Int. Conf. Machine Learning (ICML)}, 2018. arXiv:1711.11157.
+\bibitem{he2016} K. He, X. Zhang, S. Ren, and J. Sun, ``Deep residual learning for image recognition,'' in \emph{Proc. IEEE Conf. Computer Vision and Pattern Recognition (CVPR)}, 2016. arXiv:1512.03385.
+\bibitem{russakovsky2015} O. Russakovsky et al., ``ImageNet large scale visual recognition challenge,'' \emph{Int. J. Computer Vision}, vol. 115, no. 3, pp. 211--252, 2015.
+\bibitem{cho2014} K. Cho et al., ``Learning phrase representations using RNN encoder--decoder for statistical machine translation,'' in \emph{Proc. EMNLP}, 2014. arXiv:1406.1078.
+\bibitem{zaheer2017} M. Zaheer, S. Kottur, S. Ravanbakhsh, B. Poczos, R. Salakhutdinov, and A. Smola, ``Deep sets,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2017. arXiv:1703.06114.
+\bibitem{loshchilov2019} I. Loshchilov and F. Hutter, ``Decoupled weight decay regularization,'' in \emph{Int. Conf. Learning Representations (ICLR)}, 2019. arXiv:1711.05101.
+\bibitem{guo2017} C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, ``On calibration of modern neural networks,'' in \emph{Int. Conf. Machine Learning (ICML)}, 2017. arXiv:1706.04599.
+\bibitem{alain2016} G. Alain and Y. Bengio, ``Understanding intermediate layers using linear classifier probes,'' arXiv:1610.01644, 2016.
+\bibitem{geirhos2020} R. Geirhos, J.-H. Jacobsen, C. Michaelis, R. Zemel, W. Brendel, M. Bethge, and F. A. Wichmann, ``Shortcut learning in deep neural networks,'' \emph{Nature Machine Intelligence}, vol. 2, 2020. arXiv:2004.07780.
+\end{thebibliography}
+\end{document}

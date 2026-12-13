@@ -1,0 +1,42 @@
+{
+ "vision|seen": {
+  "held_acc": 0.8680941533788914,
+  "held_majority": 0.5244646924829157,
+  "pot_acc": 0.8393931857746829,
+  "pot_majority": 0.4726187515543397,
+  "forecast_acc": 0.6549430523917995,
+  "forecast_acc_when_held_right": 0.7073857672661116,
+  "forecast_acc_when_held_wrong": 0.30980888786553074,
+  "n": 65850
+ },
+ "vision|unseen": {
+  "held_acc": 0.6498405466970387,
+  "held_majority": 0.5244646924829157,
+  "pot_acc": 0.27172345187764235,
+  "pot_majority": 0.4726187515543397,
+  "forecast_acc": 0.3380865603644647,
+  "forecast_acc_when_held_right": 0.4533090297251823,
+  "forecast_acc_when_held_wrong": 0.12425188654696852,
+  "n": 21950
+ },
+ "rule|seen": {
+  "held_acc": 0.8840242976461655,
+  "held_majority": 0.5244646924829157,
+  "pot_acc": 0.8239907154107602,
+  "pot_majority": 0.4726187515543397,
+  "forecast_acc": 0.6790129081245254,
+  "forecast_acc_when_held_right": 0.7208699087832615,
+  "forecast_acc_when_held_wrong": 0.3599580987298677,
+  "n": 65850
+ },
+ "rule|unseen": {
+  "held_acc": 0.6441457858769931,
+  "held_majority": 0.5244646924829157,
+  "pot_acc": 0.27813976622730663,
+  "pot_majority": 0.4726187515543397,
+  "forecast_acc": 0.33995444191343965,
+  "forecast_acc_when_held_right": 0.456043567437584,
+  "forecast_acc_when_held_wrong": 0.1298169248495711,
+  "n": 21950
+ }
+}

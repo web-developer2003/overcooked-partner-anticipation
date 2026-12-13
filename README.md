@@ -193,6 +193,33 @@ Diagnostics of why the rules are not used (kitchen probe, rule swap, FiLM norms;
 python scripts/diagnostics.py
 ```
 
+Error types and the check by kitchen and by pair (needs the grid):
+
+```bash
+python scripts/error_analysis.py
+```
+
+How well the models read the chefs' hands and the pots (needs the seed-0 models):
+
+```bash
+python scripts/state_head.py
+```
+
+## Paper
+
+[`paper/paper.pdf`](paper/paper.pdf). Its figures and tables are drawn from the files in `results/`
+(the two failure pictures come from `python poster/make_assets.py`):
+
+```bash
+python paper/make_figures.py && python paper/make_tables.py
+```
+
+The PDF is built with [tectonic](https://tectonic-typesetting.github.io) (uses fonts that ship with macOS):
+
+```bash
+cd paper && tectonic paper.tex
+```
+
 ## Demos
 
 The demos need the 8 seed-0 models `runs/{vision,rule}_T8_f{0,1,2,3}_s0/model.pt`. The grid saves them; a single
@@ -265,11 +292,13 @@ cd slides && npm install && node build.js
 
 ```
 pa/            library: data (load, events, rules, render, build, splits, dataset), models, train, evaluate, baselines, infer
-scripts/       convert_human_data.py, run_grid.py, report.py, diagnostics.py
+scripts/       convert_human_data.py, run_grid.py, report.py, diagnostics.py, error_analysis.py, state_head.py
 tests/         pytest suite (events, rules, rendering, splits, dataset windows, model, metrics)
 demo/          live pygame demo, pre-flight check, video recorder, replay viewer builder + template
 slides/        slide deck builder (make_assets.py, build.js)
+paper/         research paper: text, figure and table scripts, PDF
+poster/        A1 poster builder
 docs/          proposal, implementation plan, methods and deviations from the proposal
-results/       RESULTS.md, all_runs.csv, summary.json, diagnostics.json, figures/
+results/       RESULTS.md, all_runs.csv, summary.json, diagnostics.json, error_analysis.json, state_head.json, figures/
 data/, runs/   created by the steps above (not in the repository)
 ```

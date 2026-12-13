@@ -22,7 +22,7 @@ This file records what was built and every place where the implementation differ
 - **Classes (8).** fetch onion, fetch tomato, fetch dish, add to pot, start cooking, pick up soup, serve,
   place on counter. Picking an item up from a counter counts as fetching it.
 - **Label of frame t for chef p** = the first event of p whose interact happens at step ≥ t; lead time =
-  that step − t. Frames with no later event are not scored (8% of chef-frames).
+  that step − t. Frames with no later event are not scored (9% of chef-frames).
 - **Class balance** (events): add to pot 26%, fetch tomato 16%, fetch onion 13%, fetch dish 12%,
   start cooking 10%, pick up soup 9%, serve 9%, place on counter 4%.
 
@@ -90,7 +90,7 @@ validation NLL. ~14 min per run on an Apple M3.
 5. **ResNet-18 truncated after layer3, conv1+layer1 frozen.** On a 75×195 frame layer3 gives one cell per
    kitchen tile (5×13); freezing the stem made training 1.7× faster on the M3.
 6. **Design check (fold 0, 3 epochs, vision variant, judged on val_unseen):** flatten without augmentation
-   (val 50.8%, val_unseen 32.1%) beat flatten + random flip/shift (38.0% / 29.9%) and translation-invariant
+   (val 50.8%, val_unseen 32.0%) beat flatten + random flip/shift (38.0% / 29.9%) and translation-invariant
    pooling + flip/shift (36.4% / 28.6%). The grid uses flatten without augmentation for all variants.
 7. **Ablations use one seed** (4 folds each); the main comparison uses 3 seeds × 4 folds, as proposed.
    In total: 12 vision-only + 12 rule-conditioned + 4 each of FiLM-only, consistency-only and T = 1 = 36 runs.

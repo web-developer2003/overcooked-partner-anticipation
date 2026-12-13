@@ -1,0 +1,36 @@
+[
+ {
+  "row": 22575,
+  "chef": "blue",
+  "held": "soup",
+  "unseen": {
+   "goal": "add_to_pot",
+   "p": 0.8468932509422302,
+   "true": "serve",
+   "lead": 9
+  },
+  "seen": {
+   "goal": "serve",
+   "p": 0.9874809384346008,
+   "true": "serve",
+   "lead": 9
+  }
+ },
+ {
+  "row": 49617,
+  "chef": "blue",
+  "held": "none",
+  "unseen": {
+   "goal": "fetch_dish",
+   "p": 0.6041439175605774,
+   "true": "fetch_onion",
+   "lead": 8
+  },
+  "seen": {
+   "goal": "fetch_onion",
+   "p": 0.6209946274757385,
+   "true": "fetch_onion",
+   "lead": 8
+  }
+ }
+]
